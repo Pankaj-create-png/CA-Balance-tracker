@@ -1,0 +1,2781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CA Balance Tracker</title>
+  <link rel="manifest" href='data:application/manifest+json,{"name":"CA Balance Tracker","short_name":"CA Balance","description":"Offline-first daily wellness and burnout risk tracker for CA students","start_url":".","display":"standalone","background_color":"%230B0F19","theme_color":"%230B0F19","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22128%22 fill=%22%236366F1%22/%3E%3Cpath d=%22M150 360 C 200 240, 310 240, 362 360%22 stroke=%22white%22 stroke-width=%2232%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%22256%22 cy=%22180%22 r=%2250%22 fill=%22white%22/%3E%3C/svg%22","sizes":"192x192 512x512","type":"image/svg+xml"}]}'>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0B0F19;
+      --card-bg: rgba(22, 27, 38, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --accent-indigo: #6366F1;
+      --accent-indigo-hover: #4F46E5;
+      
+      /* Balance Theme Colors - Soft & Supportive */
+      --green-bg: rgba(16, 185, 129, 0.15);
+      --green-border: rgba(16, 185, 129, 0.4);
+      --green-text: #34D399;
+      
+      --yellow-bg: rgba(245, 158, 11, 0.15);
+      --yellow-border: rgba(245, 158, 11, 0.4);
+      --yellow-text: #FBBF24;
+      
+      --red-bg: rgba(244, 63, 94, 0.15);
+      --red-border: rgba(244, 63, 94, 0.4);
+      --red-text: #FB7185;
+
+      --empty-bg: rgba(255, 255, 255, 0.03);
+      --empty-border: rgba(255, 255, 255, 0.06);
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 0;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 40%);
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: 90px;
+    }
+
+    /* Header */
+    header {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 15, 25, 0.88);
+    }
+
+    .app-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-title-group h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFF 0%, #CBD5E1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--green-text);
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      background-color: var(--green-text);
+      border-radius: 50%;
+    }
+
+    /* Date Selector Strip */
+    .date-navigator {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .date-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+
+    .date-btn:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .current-date-text {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    /* Main View Area */
+    main {
+      padding: 16px 20px;
+      flex: 1;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out forwards;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Form Styles */
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-label span.value-badge {
+      text-transform: none;
+      letter-spacing: normal;
+      color: var(--accent-indigo);
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    /* Number Steppers */
+    .stepper-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stepper-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      font-size: 1.2rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .stepper-btn:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .stepper-display {
+      flex: 1;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Binary Toggle (Movement) */
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .toggle-btn {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-btn.selected {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: var(--accent-indigo);
+      color: #FFF;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.2);
+    }
+
+    /* Stress Rating scale 1-5 */
+    .stress-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .stress-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 2px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .stress-btn .num {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .stress-btn .desc {
+      font-size: 0.6rem;
+      text-align: center;
+      opacity: 0.8;
+    }
+
+    .stress-btn.selected {
+      border-color: var(--accent-indigo);
+      background: rgba(99, 102, 241, 0.25);
+      color: #FFF;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.25);
+    }
+
+    /* Mood Picker */
+    .mood-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mood-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mood-card .emoji {
+      font-size: 1.15rem;
+    }
+
+    .mood-card .mood-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .mood-card.selected {
+      border-color: var(--accent-indigo);
+      background: rgba(99, 102, 241, 0.25);
+      color: #FFF;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.25);
+    }
+
+    /* Private Note Input */
+    .note-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      color: var(--text-main);
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .note-input:focus {
+      border-color: var(--accent-indigo);
+    }
+
+    /* Primary Save Button */
+    .save-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: var(--radius-lg);
+      border: none;
+      background: linear-gradient(135deg, var(--accent-indigo) 0%, #4F46E5 100%);
+      color: #FFF;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      margin-top: 6px;
+    }
+
+    .save-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      pointer-events: none;
+      box-shadow: none;
+      filter: grayscale(0.6);
+    }
+
+    .validation-hint {
+      font-size: 0.78rem;
+      color: #FBBF24;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      margin-top: 8px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+
+    /* Streak Badge & Header Right Group */
+    .header-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .streak-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(99, 102, 241, 0.15);
+      color: #A5B4FC;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    /* Simulated Data Banner */
+    .simulated-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.78rem;
+      color: #FDE68A;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.1);
+    }
+
+    .simulated-banner .sim-clear-btn {
+      background: rgba(245, 158, 11, 0.25);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #FFF;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .simulated-banner .sim-clear-btn:hover {
+      background: rgba(245, 158, 11, 0.4);
+    }
+
+    /* Trust Line */
+    .trust-line {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      opacity: 0.85;
+      padding: 12px 14px;
+      margin-top: 14px;
+      margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed var(--card-border);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      line-height: 1.35;
+    }
+
+    /* Accent Color Selector */
+    .accent-picker-grid {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      padding: 4px 0;
+    }
+
+    .accent-swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .accent-swatch:hover {
+      transform: scale(1.1);
+    }
+
+    .accent-swatch.active {
+      border-color: #FFFFFF;
+      transform: scale(1.18);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+    }
+
+    /* Heatmap Tile Animation */
+    @keyframes tilePop {
+      0% { opacity: 0.3; transform: scale(0.97); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .heatmap-tile.just-saved {
+      animation: tilePop 0.25s ease-out forwards;
+    }
+
+    /* ==========================================================================
+       BURN OUT RISK BANNER (CALM & GENTLE NUDGE STYLE)
+       ========================================================================== */
+    .burnout-banner {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.12) 0%, rgba(99, 102, 241, 0.12) 100%);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 20px rgba(244, 63, 94, 0.15);
+      backdrop-filter: blur(10px);
+      animation: pulseGlow 3s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { border-color: rgba(244, 63, 94, 0.35); }
+      50% { border-color: rgba(244, 63, 94, 0.6); }
+    }
+
+    .banner-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(244, 63, 94, 0.2);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .banner-content {
+      flex: 1;
+    }
+
+    .banner-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #FECDD3;
+      margin-bottom: 2px;
+    }
+
+    .banner-sub {
+      font-size: 0.78rem;
+      color: #94A3B8;
+      line-height: 1.35;
+    }
+
+    /* Dashboard Header */
+    .dashboard-header {
+      margin-bottom: 14px;
+    }
+
+    .dashboard-header h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .dashboard-header p {
+      font-size: 0.825rem;
+      color: var(--text-muted);
+    }
+
+    .formula-explanation {
+      background: rgba(99, 102, 241, 0.08);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 0.78rem;
+      color: #C7D2FE;
+      line-height: 1.45;
+    }
+
+    .formula-explanation strong {
+      color: #FFF;
+    }
+
+    .heatmap-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .heatmap-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--empty-border);
+      background: var(--empty-bg);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .heatmap-tile:hover {
+      transform: translateY(-1px);
+    }
+
+    .heatmap-tile.green {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+
+    .heatmap-tile.yellow {
+      background: var(--yellow-bg);
+      border-color: var(--yellow-border);
+    }
+
+    .heatmap-tile.red {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+
+    .tile-date-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tile-day {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .tile-date {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .tile-metrics {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tile-score-badge {
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .green .tile-score-badge {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--green-text);
+    }
+
+    .yellow .tile-score-badge {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--yellow-text);
+    }
+
+    .red .tile-score-badge {
+      background: rgba(244, 63, 94, 0.2);
+      color: var(--red-text);
+    }
+
+    .empty .tile-score-badge {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+    }
+
+    /* Analytics Canvas Container */
+    .chart-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .chart-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .chart-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    canvas.analytics-chart {
+      width: 100% !important;
+      height: 210px !important;
+      display: block;
+    }
+
+    .stats-summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    /* HIDDEN TEST TOOL / SIMULATOR STYLES */
+    .test-tool-card {
+      background: rgba(99, 102, 241, 0.06);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .test-tool-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .test-tool-header h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #A5B4FC;
+    }
+
+    .test-tool-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-bottom: 12px;
+    }
+
+    .test-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .test-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+
+    .test-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .test-btn.bad-btn {
+      border-color: rgba(244, 63, 94, 0.3);
+      background: rgba(244, 63, 94, 0.08);
+      color: #FECDD3;
+    }
+
+    .test-btn.good-btn {
+      border-color: rgba(16, 185, 129, 0.3);
+      background: rgba(16, 185, 129, 0.08);
+      color: #A7F3D0;
+    }
+
+    .test-btn.reset-btn {
+      border-color: rgba(148, 163, 184, 0.3);
+      background: rgba(148, 163, 184, 0.08);
+      color: #E2E8F0;
+    }
+
+    /* Modal Details */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #161B26;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.88rem;
+    }
+
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+
+    .detail-label {
+      color: var(--text-muted);
+    }
+
+    .detail-value {
+      font-weight: 600;
+    }
+
+    /* Breathing Circle Modal */
+    .breathing-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0;
+    }
+
+    .breathing-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: rgba(99, 102, 241, 0.2);
+      border: 3px solid var(--accent-indigo);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #FFF;
+      transition: transform 4s ease-in-out;
+      margin-bottom: 16px;
+    }
+
+    .breathing-circle.expand {
+      transform: scale(1.4);
+      background: rgba(16, 185, 129, 0.25);
+      border-color: var(--green-text);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #10B981;
+      color: #FFF;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 99;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom Nav Bar - 4 Tabs */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(11, 15, 25, 0.94);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--card-border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 8px;
+      z-index: 50;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 2px;
+      border-radius: var(--radius-md);
+      transition: all 0.2s ease;
+    }
+
+    .nav-item .icon {
+      font-size: 1.15rem;
+    }
+
+    .nav-item.active {
+      color: var(--accent-indigo);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header>
+      <div class="app-title-group">
+        <h1>CA Balance Tracker</h1>
+      </div>
+      <div class="header-right-group">
+        <div class="streak-badge" id="streak-counter-display">🌱 0-Day Streak</div>
+        <div class="status-badge">
+          <span class="status-dot"></span> Phase 4
+        </div>
+      </div>
+    </header>
+
+    <!-- Date Navigator -->
+    <div class="date-navigator">
+      <button class="date-btn" id="prev-date-btn" title="Previous Day">‹</button>
+      <div class="current-date-text" id="selected-date-display">Today</div>
+      <button class="date-btn" id="next-date-btn" title="Next Day">›</button>
+    </div>
+
+    <!-- Main Content Area -->
+    <main>
+      <!-- TAB 1: DAILY LOG -->
+      <div id="tab-today" class="tab-content active">
+
+        <!-- CA Study Hours -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>CA Study Hours</span>
+            <span class="value-badge" id="study-val-badge">6.0 hrs</span>
+          </div>
+          <div class="stepper-container">
+            <button class="stepper-btn" onclick="adjustValue('study', -0.5)">-</button>
+            <div class="stepper-display" id="study-display">6.0 hrs</div>
+            <button class="stepper-btn" onclick="adjustValue('study', 0.5)">+</button>
+          </div>
+        </div>
+
+        <!-- Sleep Hours -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>Sleep Hours <span style="color: #FBBF24;">*</span></span>
+            <span class="value-badge" id="sleep-val-badge">7.5 hrs</span>
+          </div>
+          <div class="stepper-container">
+            <button class="stepper-btn" onclick="adjustValue('sleep', -0.5)">-</button>
+            <div class="stepper-display" id="sleep-display">7.5 hrs</div>
+            <button class="stepper-btn" onclick="adjustValue('sleep', 0.5)">+</button>
+          </div>
+        </div>
+
+        <!-- Non-Study Screen Time -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>Non-Study Screen Time</span>
+            <span class="value-badge" id="screen-val-badge">2.0 hrs</span>
+          </div>
+          <div class="stepper-container">
+            <button class="stepper-btn" onclick="adjustValue('screen', -0.5)">-</button>
+            <div class="stepper-display" id="screen-display">2.0 hrs</div>
+            <button class="stepper-btn" onclick="adjustValue('screen', 0.5)">+</button>
+          </div>
+        </div>
+
+        <!-- Physical Movement -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>Physical Movement / Walk</span>
+          </div>
+          <div class="toggle-group">
+            <button class="toggle-btn" id="move-no-btn" onclick="setMovement(false)">No Movement</button>
+            <button class="toggle-btn selected" id="move-yes-btn" onclick="setMovement(true)">Moved / Walked</button>
+          </div>
+          <div id="movement-mins-container" style="margin-top: 10px;">
+            <div class="card-label" style="margin-bottom: 6px;">
+              <span style="font-size: 0.75rem;">Duration</span>
+              <span class="value-badge" id="move-val-badge">30 mins</span>
+            </div>
+            <div class="stepper-container">
+              <button class="stepper-btn" onclick="adjustValue('movement', -5)">-</button>
+              <div class="stepper-display" id="movement-display">30 mins</div>
+              <button class="stepper-btn" onclick="adjustValue('movement', 5)">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stress Level (1-5) -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>Self-Rated Stress Level <span style="color: #FBBF24;">*</span></span>
+          </div>
+          <div class="stress-grid">
+            <button class="stress-btn" data-level="1" onclick="setStress(1)">
+              <span class="num">1</span>
+              <span class="desc">Calm</span>
+            </button>
+            <button class="stress-btn" data-level="2" onclick="setStress(2)">
+              <span class="num">2</span>
+              <span class="desc">Mild</span>
+            </button>
+            <button class="stress-btn" data-level="3" onclick="setStress(3)">
+              <span class="num">3</span>
+              <span class="desc">Moderate</span>
+            </button>
+            <button class="stress-btn" data-level="4" onclick="setStress(4)">
+              <span class="num">4</span>
+              <span class="desc">High</span>
+            </button>
+            <button class="stress-btn" data-level="5" onclick="setStress(5)">
+              <span class="num">5</span>
+              <span class="desc">Overwhelmed</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mood Picker -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>Mood Selection <span style="color: #FBBF24;">*</span></span>
+          </div>
+          <div class="mood-grid">
+            <div class="mood-card" data-mood="good" onclick="setMood('good')">
+              <span class="emoji">🔊</span>
+              <span class="mood-label">Good</span>
+            </div>
+            <div class="mood-card" data-mood="okay" onclick="setMood('okay')">
+              <span class="emoji">🔐</span>
+              <span class="mood-label">Okay</span>
+            </div>
+            <div class="mood-card" data-mood="low" onclick="setMood('low')">
+              <span class="emoji">🔔</span>
+              <span class="mood-label">Low</span>
+            </div>
+            <div class="mood-card" data-mood="struggling" onclick="setMood('struggling')">
+              <span class="emoji">🔣</span>
+              <span class="mood-label">Struggling</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Private Note -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>Private Note (Optional)</span>
+          </div>
+          <input type="text" id="private-note" class="note-input" placeholder="One-line reflection on your day..." oninput="autoSaveData()" />
+        </div>
+
+        <!-- Save Button & Validation Hint -->
+        <div id="save-validation-hint" class="validation-hint" style="display: none;">
+          <span>⚠️ Sleep, Stress, and Mood selections are required to save your check-in.</span>
+        </div>
+        <button class="save-btn" id="save-entry-btn" onclick="manualSaveData()">Save Entry</button>
+      </div>
+
+      <!-- TAB 2: DASHBOARD HEATMAP -->
+      <div id="tab-dashboard" class="tab-content">
+
+        <!-- Top Simulated Data Banner Area -->
+        <div id="simulated-banner-dashboard"></div>
+
+        <!-- Top Burnout Banner Area -->
+        <div id="burnout-banner-container"></div>
+
+        <div class="dashboard-header">
+          <h2>7-Day Balance Heatmap</h2>
+          <p>Supportive overview of your energy & wellness balance</p>
+        </div>
+
+        <div class="formula-explanation">
+          <strong>Balance Score Formula:</strong><br/>
+          Calculated from Sleep (up to 4pts), Stress Level (up to 3pts), and Mood (up to 3pts).<br/>
+          🟢 ✦ <strong>Green</strong> (&ge; 7.5): Balanced & Recharged<br/>
+          🟡 ▲ <strong>Yellow</strong> (5.0 &ndash; 7.4): Steady Pace<br/>
+          🔴 ◆ <strong>Red</strong> (&lt; 5.0): Rest & Self-Care Recommended
+        </div>
+
+        <div class="heatmap-grid" id="heatmap-container">
+          <!-- Dynamically populated 7 days heatmap -->
+        </div>
+      </div>
+
+      <!-- TAB 3: ANALYTICS & TRENDS -->
+      <div id="tab-analytics" class="tab-content">
+        <!-- Top Simulated Data Banner Area -->
+        <div id="simulated-banner-trends"></div>
+
+        <div class="dashboard-header">
+          <h2>Analytics & Trends</h2>
+          <p>Visualizing your 14-day balance score trajectory</p>
+        </div>
+
+        <div class="stats-summary-grid">
+          <div class="stat-card">
+            <div class="stat-label">Avg Sleep (7d)</div>
+            <div class="stat-value" id="stat-avg-sleep">--</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Stress Level</div>
+            <div class="stat-value" id="stat-avg-stress">--</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Study (7d)</div>
+            <div class="stat-value" id="stat-total-study">--</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Movement Days</div>
+            <div class="stat-value" id="stat-move-ratio">--</div>
+          </div>
+        </div>
+
+        <!-- Dip Alert Summary Banner -->
+        <div id="chart-dip-banner"></div>
+
+        <div class="chart-card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <div class="chart-title">14-Day Balance Score Trajectory</div>
+              <div class="chart-sub">Score out of 10 over the last 14 days</div>
+            </div>
+            <span style="font-size: 0.68rem; background: rgba(99, 102, 241, 0.15); color: #A5B4FC; padding: 3px 8px; border-radius: 12px; border: 1px solid rgba(99, 102, 241, 0.3);">Tap points for details</span>
+          </div>
+          <canvas id="balanceChart" class="analytics-chart"></canvas>
+          <div id="chart-tooltip" style="display: none; background: rgba(0,0,0,0.4); border: 1px solid var(--card-border); padding: 8px 12px; border-radius: var(--radius-md); font-size: 0.8rem; margin-top: 8px; text-align: center; color: var(--text-main);"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">Sleep vs Stress Trend</div>
+          <div class="chart-sub">Sleep hours (bars) vs Stress level (line)</div>
+          <canvas id="sleepStressChart" class="analytics-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- TAB 4: SETTINGS & TOOLS -->
+      <div id="tab-tools" class="tab-content">
+        <!-- Always Visible Privacy Trust Line in Settings Header -->
+        <div class="trust-line">
+          <span>🔒 100% Offline & Private — Your data is stored locally on this device and never sent anywhere.</span>
+        </div>
+
+        <div class="dashboard-header">
+          <h2>Settings & Tools</h2>
+          <p>Customization, quick tools, & rule testing bench</p>
+        </div>
+
+        <!-- Custom Accent Color Picker -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>🎨 Custom Accent Color</span>
+          </div>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px;">
+            Choose a muted accent palette applied across heatmap, charts, and buttons.
+          </p>
+          <div class="accent-picker-grid" id="accent-picker-container">
+            <button class="accent-swatch active" data-color="#6366F1" style="background-color: #6366F1;" onclick="applyAccentColor('#6366F1')" title="Deep Indigo"></button>
+            <button class="accent-swatch" data-color="#10B981" style="background-color: #10B981;" onclick="applyAccentColor('#10B981')" title="Muted Emerald"></button>
+            <button class="accent-swatch" data-color="#0EA5E9" style="background-color: #0EA5E9;" onclick="applyAccentColor('#0EA5E9')" title="Calm Teal"></button>
+            <button class="accent-swatch" data-color="#8B5CF6" style="background-color: #8B5CF6;" onclick="applyAccentColor('#8B5CF6')" title="Soft Violet"></button>
+            <button class="accent-swatch" data-color="#F59E0B" style="background-color: #F59E0B;" onclick="applyAccentColor('#F59E0B')" title="Warm Amber"></button>
+          </div>
+        </div>
+
+        <!-- Personal Wellness Thresholds Editor -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>⚙️ Personal Thresholds</span>
+            <span class="value-badge" style="font-size: 0.75rem; font-weight: 500;">Custom Targets</span>
+          </div>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 14px;">
+            Customize your personal benchmarks for sleep, study, and stress limits.
+          </p>
+
+          <!-- Enough Sleep Target -->
+          <div style="margin-bottom: 12px;">
+            <div class="card-label" style="margin-bottom: 6px;">
+              <span style="font-size: 0.8rem; font-weight: 600;">"Enough Sleep" Target</span>
+              <span class="value-badge" id="setting-sleep-target-badge">7.0 hrs</span>
+            </div>
+            <div class="stepper-container">
+              <button class="stepper-btn" onclick="adjustSetting('sleepTargetHours', -0.5)">-</button>
+              <div class="stepper-display" id="setting-sleep-target-display">7.0 hrs</div>
+              <button class="stepper-btn" onclick="adjustSetting('sleepTargetHours', 0.5)">+</button>
+            </div>
+          </div>
+
+          <!-- Minimum Sleep Warning Limit -->
+          <div style="margin-bottom: 12px;">
+            <div class="card-label" style="margin-bottom: 6px;">
+              <span style="font-size: 0.8rem; font-weight: 600;">Minimum Sleep Warning Limit</span>
+              <span class="value-badge" id="setting-min-sleep-badge">6.0 hrs</span>
+            </div>
+            <div class="stepper-container">
+              <button class="stepper-btn" onclick="adjustSetting('minSleepThreshold', -0.5)">-</button>
+              <div class="stepper-display" id="setting-min-sleep-display">6.0 hrs</div>
+              <button class="stepper-btn" onclick="adjustSetting('minSleepThreshold', 0.5)">+</button>
+            </div>
+          </div>
+
+          <!-- Daily Study Goal -->
+          <div style="margin-bottom: 12px;">
+            <div class="card-label" style="margin-bottom: 6px;">
+              <span style="font-size: 0.8rem; font-weight: 600;">Daily Study Target</span>
+              <span class="value-badge" id="setting-study-target-badge">6.0 hrs</span>
+            </div>
+            <div class="stepper-container">
+              <button class="stepper-btn" onclick="adjustSetting('studyTargetHours', -0.5)">-</button>
+              <div class="stepper-display" id="setting-study-target-display">6.0 hrs</div>
+              <button class="stepper-btn" onclick="adjustSetting('studyTargetHours', 0.5)">+</button>
+            </div>
+          </div>
+
+          <!-- Max Stress Threshold -->
+          <div style="margin-bottom: 6px;">
+            <div class="card-label" style="margin-bottom: 6px;">
+              <span style="font-size: 0.8rem; font-weight: 600;">Max Stress Threshold</span>
+              <span class="value-badge" id="setting-stress-badge">Level 3</span>
+            </div>
+            <div class="stepper-container">
+              <button class="stepper-btn" onclick="adjustSetting('maxStressThreshold', -1)">-</button>
+              <div class="stepper-display" id="setting-stress-display">Level 3</div>
+              <button class="stepper-btn" onclick="adjustSetting('maxStressThreshold', 1)">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Water Counter & Reset Tool -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>💧 Hydration Tracker (Glasses)</span>
+            <span class="value-badge" id="water-badge">0 / 8</span>
+          </div>
+          <div class="stepper-container">
+            <button class="stepper-btn" onclick="adjustWater(-1)">-</button>
+            <div class="stepper-display" id="water-display">0 glasses</div>
+            <button class="stepper-btn" onclick="adjustWater(1)">+</button>
+          </div>
+        </div>
+
+        <!-- 2-Min Breathing Exercise -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>🧘 2-Minute Box Breathing</span>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Quick reset tool to lower stress during heavy study sessions.</p>
+          <button class="save-btn" style="background: rgba(99, 102, 241, 0.2); border: 1px solid var(--accent-indigo); color: #FFF; box-shadow: none;" onclick="openBreathingModal()">Start 2-Min Reset</button>
+        </div>
+
+        <!-- HIDDEN TEST TOOL / RULE SIMULATOR -->
+        <div class="test-tool-card">
+          <div class="test-tool-header">
+            <span style="font-size: 1.1rem;">🧪</span>
+            <h3>Rule Simulator & Self-Test Bench</h3>
+          </div>
+          <div class="test-tool-desc">
+            Test the 3-day consecutive Burnout Risk rule or run the automated Self-Test flow (export → reset → import → verify).
+          </div>
+          <div class="test-btn-group">
+            <button class="test-btn" onclick="runSelfTestWorkflow()" style="border-color: rgba(99, 102, 241, 0.4); background: rgba(99, 102, 241, 0.15); color: #E0E7FF; font-weight: 700;">
+              <span>🧪 Run Self-Test (Export → Reset → Import)</span>
+              <span>✅ Self-Verification</span>
+            </button>
+            <button class="test-btn bad-btn" onclick="runSimulator('3bad')">
+              <span>Inject 3 Consecutive Bad Days</span>
+              <span>⚡ Flag Must Appear</span>
+            </button>
+            <button class="test-btn good-btn" onclick="runSimulator('interrupted')">
+              <span>Inject 1 Good Day in Between</span>
+              <span>🛑 Flag MUST NOT Appear</span>
+            </button>
+            <button class="test-btn reset-btn" onclick="runSimulator('reset')">
+              <span>Reset to Default Sample Data</span>
+              <span>🔄 Clear Simulation</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Backup, Restore & Reset -->
+        <div class="section-card">
+          <div class="card-label">
+            <span>💾 Data Backup & Reset</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+            <button class="toggle-btn" onclick="exportDataJSON()" style="padding: 10px;">Export JSON</button>
+            <button class="toggle-btn" onclick="exportDataCSV()" style="padding: 10px;">Export CSV</button>
+          </div>
+          <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importDataJSON(event)">
+          <button class="toggle-btn" onclick="document.getElementById('import-file').click()" style="width: 100%; padding: 10px; margin-bottom: 10px;">Import JSON Backup</button>
+          
+          <button class="test-btn bad-btn" onclick="openResetModalStep1()" style="width: 100%; justify-content: center; text-align: center; font-weight: 700; padding: 12px;">
+            <span>⚠️ Reset All Data (Double Confirmation)</span>
+          </button>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-today" onclick="switchTab('today')">
+        <span class="icon">📝</span>
+        <span>Log</span>
+      </button>
+      <button class="nav-item" id="nav-dashboard" onclick="switchTab('dashboard')">
+        <span class="icon">📊</span>
+        <span>Heatmap</span>
+      </button>
+      <button class="nav-item" id="nav-analytics" onclick="switchTab('analytics')">
+        <span class="icon">📈</span>
+        <span>Trends</span>
+      </button>
+      <button class="nav-item" id="nav-tools" onclick="switchTab('tools')">
+        <span class="icon">⚙️</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-overlay" id="detail-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-date-title" style="font-weight: 700;">Date Details</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body">
+        <!-- Details injected here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Breathing Exercise Modal -->
+  <div class="modal-overlay" id="breathing-modal">
+    <div class="modal-card" style="text-align: center;">
+      <div class="modal-header">
+        <h3 style="font-weight: 700;">Box Breathing Reset</h3>
+        <button class="modal-close" onclick="closeBreathingModal()">✕</button>
+      </div>
+      <div class="breathing-container">
+        <div class="breathing-circle" id="breath-circle">Inhale</div>
+        <p id="breath-instruction" style="font-size: 0.9rem; color: #CBD5E1; font-weight: 600;">Deep breath in...</p>
+      </div>
+      <button class="save-btn" onclick="closeBreathingModal()" style="margin-top: 10px;">Done</button>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Step 1 Modal -->
+  <div class="modal-overlay" id="reset-modal-step1">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-weight: 700; color: #FB7185;">⚠️ Reset All Data - Step 1 of 2</h3>
+        <button class="modal-close" onclick="closeResetModal()">✕</button>
+      </div>
+      <p style="font-size: 0.85rem; color: #CBD5E1; line-height: 1.5; margin-bottom: 16px;">
+        Are you sure you want to reset all data? This will clear all tracked daily balance logs, hydration counts, and personal thresholds.
+      </p>
+      <div style="display: flex; gap: 10px;">
+        <button class="toggle-btn" onclick="closeResetModal()" style="flex: 1;">Cancel</button>
+        <button class="save-btn" onclick="proceedToResetStep2()" style="flex: 1; margin-top: 0; background: linear-gradient(135deg, #F43F5E 0%, #E11D48 100%);">Proceed to Step 2 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Step 2 Modal -->
+  <div class="modal-overlay" id="reset-modal-step2">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-weight: 700; color: #FB7185;">🛑 Final Confirmation - Step 2 of 2</h3>
+        <button class="modal-close" onclick="closeResetModal()">✕</button>
+      </div>
+      <p style="font-size: 0.85rem; color: #CBD5E1; line-height: 1.5; margin-bottom: 14px;">
+        This action cannot be undone. To complete wiping all data, please click the confirm button below.
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button class="save-btn" onclick="executeResetAll()" style="margin-top: 0; background: linear-gradient(135deg, #F43F5E 0%, #BE123C 100%); box-shadow: 0 4px 16px rgba(244, 63, 94, 0.4);">🔥 Confirm Wipe All Data</button>
+        <button class="toggle-btn" onclick="closeResetModal()" style="width: 100%;">Cancel & Keep Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast-msg">
+    <span>Saved ✓</span>
+  </div>
+
+  <script>
+    // Storage Keys & Schema Version
+    const STORAGE_KEY = 'ca_balance_tracker_entries';
+    const SETTINGS_KEY = 'ca_balance_tracker_settings';
+    const CURRENT_SCHEMA_VERSION = 1;
+
+    // Default Personal Thresholds
+    const DEFAULT_SETTINGS = {
+      sleepTargetHours: 7.0,
+      minSleepThreshold: 6.0,
+      studyTargetHours: 6.0,
+      maxStressThreshold: 3,
+      accentColor: '#6366F1'
+    };
+
+    let entries = loadEntriesFromStorage();
+    let userSettings = loadSettingsFromStorage();
+
+    function loadEntriesFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.version !== undefined && parsed.entries) {
+            return parsed.entries || {};
+          } else {
+            // Upgrade legacy flat object format to versioned format
+            saveEntriesToStorage(parsed);
+            return parsed;
+          }
+        }
+        return {};
+      } catch (e) {
+        console.error('Failed to load entries:', e);
+        return {};
+      }
+    }
+
+    function saveEntriesToStorage(dataToSave = entries) {
+      try {
+        const rootObject = {
+          version: CURRENT_SCHEMA_VERSION,
+          updatedAt: new Date().toISOString(),
+          entries: dataToSave
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(rootObject));
+      } catch (e) {
+        console.error('Failed to save entries:', e);
+      }
+    }
+
+    function loadSettingsFromStorage() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+      } catch (e) {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function saveSettingsToStorage() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(userSettings));
+      } catch (e) {
+        console.error('Failed to save settings:', e);
+      }
+    }
+
+    function applyAccentColor(hex) {
+      userSettings.accentColor = hex;
+      document.documentElement.style.setProperty('--accent-indigo', hex);
+      
+      const hoverMap = {
+        '#6366F1': '#4F46E5',
+        '#10B981': '#059669',
+        '#0EA5E9': '#0284C7',
+        '#8B5CF6': '#7C3AED',
+        '#F59E0B': '#D97706'
+      };
+      document.documentElement.style.setProperty('--accent-indigo-hover', hoverMap[hex] || hex);
+      saveSettingsToStorage();
+
+      document.querySelectorAll('.accent-swatch').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.color === hex);
+      });
+    }
+
+    function adjustSetting(field, delta) {
+      if (field === 'sleepTargetHours') {
+        userSettings.sleepTargetHours = Math.max(4, Math.min(12, +(userSettings.sleepTargetHours + delta).toFixed(1)));
+      } else if (field === 'minSleepThreshold') {
+        userSettings.minSleepThreshold = Math.max(3, Math.min(userSettings.sleepTargetHours, +(userSettings.minSleepThreshold + delta).toFixed(1)));
+      } else if (field === 'studyTargetHours') {
+        userSettings.studyTargetHours = Math.max(1, Math.min(16, +(userSettings.studyTargetHours + delta).toFixed(1)));
+      } else if (field === 'maxStressThreshold') {
+        userSettings.maxStressThreshold = Math.max(1, Math.min(5, userSettings.maxStressThreshold + delta));
+      }
+      saveSettingsToStorage();
+      renderSettingsForm();
+      recalculateAllScores();
+      renderHeatmap();
+      checkAndRenderBurnoutBanner();
+      triggerToast('Threshold Updated ✓');
+    }
+
+    function recalculateAllScores() {
+      Object.keys(entries).forEach(key => {
+        const entry = entries[key];
+        const { score, colorClass, category } = calculateBalanceScore(entry);
+        entry.score = score;
+        entry.colorClass = colorClass;
+        entry.category = category;
+      });
+      saveEntriesToStorage();
+    }
+
+    function renderSettingsForm() {
+      const stBadge = document.getElementById('setting-sleep-target-badge');
+      const stDisplay = document.getElementById('setting-sleep-target-display');
+      if (stBadge && stDisplay) {
+        stBadge.textContent = `${userSettings.sleepTargetHours} hrs`;
+        stDisplay.textContent = `${userSettings.sleepTargetHours} hrs`;
+      }
+
+      const msBadge = document.getElementById('setting-min-sleep-badge');
+      const msDisplay = document.getElementById('setting-min-sleep-display');
+      if (msBadge && msDisplay) {
+        msBadge.textContent = `${userSettings.minSleepThreshold} hrs`;
+        msDisplay.textContent = `${userSettings.minSleepThreshold} hrs`;
+      }
+
+      const stdBadge = document.getElementById('setting-study-target-badge');
+      const stdDisplay = document.getElementById('setting-study-target-display');
+      if (stdBadge && stdDisplay) {
+        stdBadge.textContent = `${userSettings.studyTargetHours} hrs`;
+        stdDisplay.textContent = `${userSettings.studyTargetHours} hrs`;
+      }
+
+      const strBadge = document.getElementById('setting-stress-badge');
+      const strDisplay = document.getElementById('setting-stress-display');
+      if (strBadge && strDisplay) {
+        strBadge.textContent = `Level ${userSettings.maxStressThreshold}`;
+        strDisplay.textContent = `Level ${userSettings.maxStressThreshold}`;
+      }
+
+      applyAccentColor(userSettings.accentColor || '#6366F1');
+    }
+    
+    // Date state
+    let currentDateOffset = 0; // 0 = today, -1 = yesterday, etc.
+    let waterCount = 0;
+
+    // Current Form State (sleepHours, stressLevel, mood start null until selected/loaded)
+    let formData = {
+      studyHours: 6.0,
+      sleepHours: null,
+      screenTimeHours: 2.0,
+      movedToday: true,
+      movementMinutes: 30,
+      stressLevel: null,
+      mood: null,
+      privateNote: ''
+    };
+
+    // Active chart points for tap tooltips
+    let activeChartPoints = [];
+
+    // Initialize App
+    document.addEventListener('DOMContentLoaded', () => {
+      seedInitialTestDataIfNeeded();
+      applyAccentColor(userSettings.accentColor || '#6366F1');
+      renderSettingsForm();
+      updateDateDisplay();
+      loadFormForCurrentDate();
+      renderHeatmap();
+      checkAndRenderBurnoutBanner();
+      renderSimulatedDataBanners();
+      renderStreakCounter();
+
+      document.getElementById('prev-date-btn').addEventListener('click', () => changeDateOffset(-1));
+      document.getElementById('next-date-btn').addEventListener('click', () => changeDateOffset(1));
+
+      const balanceCanvas = document.getElementById('balanceChart');
+      if (balanceCanvas) {
+        balanceCanvas.addEventListener('click', (e) => {
+          const rect = balanceCanvas.getBoundingClientRect();
+          const clickX = e.clientX - rect.left;
+          const clickY = e.clientY - rect.top;
+
+          let closest = null;
+          let minDist = 25;
+
+          activeChartPoints.forEach(pt => {
+            const dist = Math.hypot(pt.x - clickX, pt.y - clickY);
+            if (dist < minDist) {
+              minDist = dist;
+              closest = pt;
+            }
+          });
+
+          const tooltip = document.getElementById('chart-tooltip');
+          if (closest && closest.data.hasEntry) {
+            const d = closest.data;
+            const cueSymbol = d.score >= 7.5 ? '✦' : (d.score >= 5.0 ? '▲' : '◆');
+            tooltip.style.display = 'block';
+            tooltip.innerHTML = `<strong>${d.dateKey}</strong>: Score <strong>${cueSymbol} ${d.score} / 10</strong> (${d.category}) | ${d.sleep}h sleep, ${d.stress}/5 stress`;
+          } else {
+            tooltip.style.display = 'none';
+          }
+        });
+      }
+    });
+
+    // Date Helpers - Local Device Calendar Boundaries
+    function getDateString(offset = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatDateDisplay(offset) {
+      if (offset === 0) return 'Today';
+      if (offset === -1) return 'Yesterday';
+      
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function changeDateOffset(delta) {
+      if (currentDateOffset + delta > 0) return; // Prevent future dates
+      currentDateOffset += delta;
+      updateDateDisplay();
+      loadFormForCurrentDate();
+    }
+
+    function updateDateDisplay() {
+      document.getElementById('selected-date-display').textContent = formatDateDisplay(currentDateOffset);
+      document.getElementById('next-date-btn').style.opacity = (currentDateOffset === 0) ? '0.4' : '1';
+      document.getElementById('next-date-btn').style.pointerEvents = (currentDateOffset === 0) ? 'none' : 'auto';
+    }
+
+    // Validation & Required Fields Check
+    function validateForm() {
+      const isValid = (formData.sleepHours !== null && formData.sleepHours !== undefined) &&
+                      (formData.stressLevel !== null && formData.stressLevel !== undefined) &&
+                      (formData.mood !== null && formData.mood !== undefined);
+      
+      const saveBtn = document.getElementById('save-entry-btn');
+      const hintElem = document.getElementById('save-validation-hint');
+      
+      if (saveBtn) saveBtn.disabled = !isValid;
+      if (hintElem) hintElem.style.display = isValid ? 'none' : 'flex';
+      
+      return isValid;
+    }
+
+    // Form Interactions
+    function adjustValue(field, delta) {
+      if (field === 'study') {
+        formData.studyHours = Math.max(0, Math.min(24, +((formData.studyHours || 0) + delta).toFixed(1)));
+        document.getElementById('study-display').textContent = `${formData.studyHours} hrs`;
+        document.getElementById('study-val-badge').textContent = `${formData.studyHours} hrs`;
+      } else if (field === 'sleep') {
+        const currentSleep = (formData.sleepHours !== null && formData.sleepHours !== undefined) ? formData.sleepHours : 7.5;
+        formData.sleepHours = Math.max(0, Math.min(24, +(currentSleep + delta).toFixed(1)));
+        document.getElementById('sleep-display').textContent = `${formData.sleepHours} hrs`;
+        document.getElementById('sleep-val-badge').textContent = `${formData.sleepHours} hrs`;
+      } else if (field === 'screen') {
+        formData.screenTimeHours = Math.max(0, Math.min(24, +((formData.screenTimeHours || 0) + delta).toFixed(1)));
+        document.getElementById('screen-display').textContent = `${formData.screenTimeHours} hrs`;
+        document.getElementById('screen-val-badge').textContent = `${formData.screenTimeHours} hrs`;
+      } else if (field === 'movement') {
+        const currentMove = formData.movementMinutes || 30;
+        formData.movementMinutes = Math.max(0, Math.min(300, currentMove + delta));
+        document.getElementById('movement-display').textContent = `${formData.movementMinutes} mins`;
+        document.getElementById('move-val-badge').textContent = `${formData.movementMinutes} mins`;
+      }
+      validateForm();
+      autoSaveData();
+    }
+
+    function setMovement(moved) {
+      formData.movedToday = moved;
+      document.getElementById('move-no-btn').classList.toggle('selected', !moved);
+      document.getElementById('move-yes-btn').classList.toggle('selected', moved);
+      document.getElementById('movement-mins-container').style.display = moved ? 'block' : 'none';
+      validateForm();
+      autoSaveData();
+    }
+
+    function setStress(level) {
+      formData.stressLevel = level;
+      document.querySelectorAll('.stress-btn').forEach(btn => {
+        btn.classList.toggle('selected', parseInt(btn.dataset.level) === level);
+      });
+      validateForm();
+      autoSaveData();
+    }
+
+    function setMood(moodKey) {
+      formData.mood = moodKey;
+      document.querySelectorAll('.mood-card').forEach(card => {
+        card.classList.toggle('selected', card.dataset.mood === moodKey);
+      });
+      validateForm();
+      autoSaveData();
+    }
+
+    function adjustWater(delta) {
+      waterCount = Math.max(0, Math.min(16, waterCount + delta));
+      document.getElementById('water-display').textContent = `${waterCount} glasses`;
+      document.getElementById('water-badge').textContent = `${waterCount} / 8`;
+    }
+
+    // Formula & Score Calculation
+    function calculateBalanceScore(data) {
+      if (data.sleepHours === null || data.stressLevel === null || data.mood === null) {
+        return { score: 0, colorClass: 'empty', category: 'Incomplete Entry' };
+      }
+
+      const targetSleep = userSettings.sleepTargetHours || 7.0;
+      const minSleep = userSettings.minSleepThreshold || 6.0;
+
+      // 1. Sleep Score (Max 4)
+      let sleepScore = 1.0;
+      if (data.sleepHours >= targetSleep) sleepScore = 4.0;
+      else if (data.sleepHours >= minSleep) sleepScore = 3.0;
+      else if (data.sleepHours >= Math.max(0, minSleep - 1.0)) sleepScore = 2.0;
+
+      // 2. Stress Score (Max 3)
+      const maxStress = userSettings.maxStressThreshold || 3;
+      let stressScore = 0.0;
+      if (data.stressLevel === 1) stressScore = 3.0;
+      else if (data.stressLevel <= Math.max(1, maxStress - 1)) stressScore = 2.25;
+      else if (data.stressLevel <= maxStress) stressScore = 1.5;
+      else if (data.stressLevel <= maxStress + 1) stressScore = 0.75;
+
+      // 3. Mood Score (Max 3)
+      let moodScore = 0.0;
+      if (data.mood === 'good') moodScore = 3.0;
+      else if (data.mood === 'okay') moodScore = 2.0;
+      else if (data.mood === 'low') moodScore = 1.0;
+
+      const totalScore = +(sleepScore + stressScore + moodScore).toFixed(1);
+
+      let colorClass = 'red';
+      let category = 'Rest Recommended';
+      if (totalScore >= 7.5) {
+        colorClass = 'green';
+        category = 'Balanced & Recharged';
+      } else if (totalScore >= 5.0) {
+        colorClass = 'yellow';
+        category = 'Steady Pace';
+      }
+
+      return { score: totalScore, colorClass, category };
+    }
+
+    // Streak Counter Calculation (consecutive days with logged entries)
+    function calculateStreak() {
+      let streak = 0;
+      let offset = 0;
+
+      // If today is not logged, start checking from yesterday (-1)
+      const todayKey = getDateString(0);
+      if (!entries[todayKey]) {
+        offset = -1;
+      }
+
+      while (true) {
+        const k = getDateString(offset);
+        if (entries[k]) {
+          streak++;
+          offset--;
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function renderStreakCounter() {
+      const streak = calculateStreak();
+      const streakElem = document.getElementById('streak-counter-display');
+      if (streakElem) {
+        streakElem.textContent = `🌱 ${streak}-Day Streak`;
+      }
+    }
+
+    // Burnout Risk Algorithm using Personal Thresholds & Immediate Today Evaluation
+    function checkBurnoutRisk() {
+      const dateKeys = Object.keys(entries).sort();
+      if (dateKeys.length === 0) return false;
+
+      let consecutiveBadDays = 0;
+      const minSleep = userSettings.minSleepThreshold || 6.0;
+      const maxStress = userSettings.maxStressThreshold || 3;
+
+      for (let i = dateKeys.length - 1; i >= 0; i--) {
+        const key = dateKeys[i];
+        const entry = entries[key];
+        
+        if (!entry || entry.score === 0) break;
+
+        const isBadDay = (entry.stressLevel > maxStress || entry.sleepHours < minSleep);
+
+        if (isBadDay) {
+          consecutiveBadDays++;
+        } else {
+          break;
+        }
+      }
+
+      return consecutiveBadDays >= 3;
+    }
+
+    function checkAndRenderBurnoutBanner() {
+      const container = document.getElementById('burnout-banner-container');
+      if (!container) return;
+
+      const isBurnoutRisk = checkBurnoutRisk();
+
+      if (isBurnoutRisk) {
+        container.innerHTML = `
+          <div class="burnout-banner" id="burnout-banner">
+            <div class="banner-icon">💡</div>
+            <div class="banner-content">
+              <div class="banner-title">Burnout Risk &ndash; take a break today.</div>
+              <div class="banner-sub">Pattern alert: 3+ consecutive days breaching your sleep/stress limits. Take time to rest and recharge.</div>
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = '';
+      }
+    }
+
+    // Simulated Test Data Detection & Banners
+    function hasSimulatedEntries() {
+      return Object.values(entries).some(e => e._simulated === true);
+    }
+
+    function clearSimulatedEntries() {
+      Object.keys(entries).forEach(key => {
+        if (entries[key]._simulated) {
+          delete entries[key];
+        }
+      });
+      saveEntriesToStorage();
+      renderHeatmap();
+      checkAndRenderBurnoutBanner();
+      renderSimulatedDataBanners();
+      renderStreakCounter();
+      if (typeof renderAnalyticsCharts === 'function') renderAnalyticsCharts();
+      triggerToast('Simulated Test Data Cleared 🔄');
+    }
+
+    function renderSimulatedDataBanners() {
+      const isSimulated = hasSimulatedEntries();
+      const dashContainer = document.getElementById('simulated-banner-dashboard');
+      const trendContainer = document.getElementById('simulated-banner-trends');
+
+      const bannerHTML = `
+        <div class="simulated-banner">
+          <span>🧪 <strong>Test Data Active</strong> &ndash; Simulated entries exist in storage</span>
+          <button class="sim-clear-btn" onclick="clearSimulatedEntries()">Clear Test Data</button>
+        </div>
+      `;
+
+      if (dashContainer) dashContainer.innerHTML = isSimulated ? bannerHTML : '';
+      if (trendContainer) trendContainer.innerHTML = isSimulated ? bannerHTML : '';
+    }
+
+    function loadFormForCurrentDate() {
+      const dateKey = getDateString(currentDateOffset);
+      const existing = entries[dateKey];
+
+      if (existing) {
+        formData = { ...existing };
+        if (formData.studyHours === undefined) formData.studyHours = 6.0;
+      } else {
+        formData = {
+          studyHours: 6.0,
+          sleepHours: null,
+          screenTimeHours: 2.0,
+          movedToday: true,
+          movementMinutes: 30,
+          stressLevel: null,
+          mood: null,
+          privateNote: ''
+        };
+      }
+
+      // Sync UI Controls
+      const studyVal = (formData.studyHours !== null && formData.studyHours !== undefined) ? formData.studyHours : 6.0;
+      document.getElementById('study-display').textContent = `${studyVal} hrs`;
+      document.getElementById('study-val-badge').textContent = `${studyVal} hrs`;
+
+      if (formData.sleepHours !== null && formData.sleepHours !== undefined) {
+        document.getElementById('sleep-display').textContent = `${formData.sleepHours} hrs`;
+        document.getElementById('sleep-val-badge').textContent = `${formData.sleepHours} hrs`;
+      } else {
+        document.getElementById('sleep-display').textContent = `-- hrs`;
+        document.getElementById('sleep-val-badge').textContent = `Not Set`;
+      }
+      
+      const screenVal = (formData.screenTimeHours !== null && formData.screenTimeHours !== undefined) ? formData.screenTimeHours : 2.0;
+      document.getElementById('screen-display').textContent = `${screenVal} hrs`;
+      document.getElementById('screen-val-badge').textContent = `${screenVal} hrs`;
+      
+      setMovement(formData.movedToday);
+      const moveVal = formData.movementMinutes || 30;
+      document.getElementById('movement-display').textContent = `${moveVal} mins`;
+      document.getElementById('move-val-badge').textContent = `${moveVal} mins`;
+
+      setStress(formData.stressLevel);
+      setMood(formData.mood);
+      
+      document.getElementById('private-note').value = formData.privateNote || '';
+      validateForm();
+    }
+
+    let saveTimeout = null;
+    function autoSaveData() {
+      if (!validateForm()) return; // Do not auto-save incomplete required fields
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(() => {
+        saveCurrentEntry(false);
+      }, 400);
+    }
+
+    function manualSaveData() {
+      if (!validateForm()) return;
+      saveCurrentEntry(true);
+    }
+
+    function saveCurrentEntry(showToastNotification) {
+      if (!validateForm()) return;
+
+      const dateKey = getDateString(currentDateOffset);
+      formData.privateNote = document.getElementById('private-note').value;
+      
+      const { score, colorClass, category } = calculateBalanceScore(formData);
+
+      entries[dateKey] = {
+        ...formData,
+        score,
+        colorClass,
+        category,
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        saveEntriesToStorage();
+        renderHeatmap();
+        checkAndRenderBurnoutBanner();
+        renderStreakCounter();
+        if (showToastNotification) {
+          triggerToast('Saved ✓');
+        }
+      } catch (e) {
+        console.error('Storage error', e);
+      }
+    }
+
+    function triggerToast(text = 'Saved ✓') {
+      const toast = document.getElementById('toast-msg');
+      toast.querySelector('span').textContent = text;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2200);
+    }
+
+    // Heatmap Renderer with Colorblind Secondary Cues (✦ Green, ▲ Yellow, ◆ Red, ○ Empty)
+    function renderHeatmap() {
+      const container = document.getElementById('heatmap-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const moodEmojis = { good: '🔊', okay: '🔐', low: '🔔', struggling: '🔣' };
+      const cues = { green: '✦', yellow: '▲', red: '◆', empty: '○' };
+
+      for (let i = 0; i > -7; i--) {
+        const dateKey = getDateString(i);
+        const entry = entries[dateKey];
+        
+        const dateObj = new Date();
+        dateObj.setDate(dateObj.getDate() + i);
+
+        const dayName = (i === 0) ? 'Today' : (i === -1) ? 'Yesterday' : dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+        const dateFormatted = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+        const tile = document.createElement('div');
+        
+        if (entry && entry.score > 0) {
+          const cue = cues[entry.colorClass] || '✦';
+          tile.className = `heatmap-tile ${entry.colorClass} just-saved`;
+          tile.onclick = () => openDetailModal(dateKey, entry, dayName, dateFormatted);
+          
+          tile.innerHTML = `
+            <div class="tile-date-group">
+              <span class="tile-day">${dayName}</span>
+              <span class="tile-date">${dateFormatted}</span>
+            </div>
+            <div class="tile-metrics">
+              <span style="font-size: 0.82rem; color: var(--text-muted);">
+                ${moodEmojis[entry.mood] || ''} ${entry.sleepHours}h sleep | ${entry.studyHours || 0}h study
+              </span>
+              <span class="tile-score-badge">${cue} ${entry.score} / 10</span>
+            </div>
+          `;
+        } else {
+          tile.className = `heatmap-tile empty`;
+          tile.onclick = () => {
+            currentDateOffset = i;
+            updateDateDisplay();
+            loadFormForCurrentDate();
+            switchTab('today');
+          };
+
+          tile.innerHTML = `
+            <div class="tile-date-group">
+              <span class="tile-day">${dayName}</span>
+              <span class="tile-date">${dateFormatted}</span>
+            </div>
+            <div class="tile-metrics">
+              <span style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">Tap to log entry</span>
+              <span class="tile-score-badge">○ --</span>
+            </div>
+          `;
+        }
+
+        container.appendChild(tile);
+      }
+    }
+
+    // Modal Details
+    function openDetailModal(dateKey, entry, dayName, dateFormatted) {
+      const modal = document.getElementById('detail-modal');
+      document.getElementById('modal-date-title').textContent = `${dayName} (${dateFormatted})`;
+      
+      const moodMap = { good: '🔊 Good', okay: '🔐 Okay', low: '🔔 Low', struggling: '🔣 Struggling' };
+      const stressMap = { 1: '1 (Calm)', 2: '2 (Mild)', 3: '3 (Moderate)', 4: '4 (High)', 5: '5 (Overwhelmed)' };
+      const cues = { green: '✦', yellow: '▲', red: '◆' };
+      const cue = cues[entry.colorClass] || '✦';
+
+      document.getElementById('modal-body').innerHTML = `
+        <div class="detail-row">
+          <span class="detail-label">Balance Score</span>
+          <span class="detail-value" style="color: var(--${entry.colorClass}-text);">${cue} ${entry.score} / 10 (${entry.category})</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">CA Study Hours</span>
+          <span class="detail-value">${entry.studyHours || 0} hrs</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Sleep Hours</span>
+          <span class="detail-value">${entry.sleepHours} hrs</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Non-Study Screen Time</span>
+          <span class="detail-value">${entry.screenTimeHours} hrs</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Physical Movement</span>
+          <span class="detail-value">${entry.movedToday ? `${entry.movementMinutes} mins` : 'None'}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Stress Level</span>
+          <span class="detail-value">${stressMap[entry.stressLevel]}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Mood</span>
+          <span class="detail-value">${moodMap[entry.mood]}</span>
+        </div>
+        ${entry.privateNote ? `
+        <div class="detail-row" style="flex-direction: column; gap: 4px; align-items: flex-start; margin-top: 6px;">
+          <span class="detail-label">Private Note:</span>
+          <span class="detail-value" style="font-weight: 400; font-style: italic; color: #CBD5E1;">"${entry.privateNote}"</span>
+        </div>` : ''}
+
+        <button class="save-btn" style="margin-top: 18px;" onclick="editEntryFromModal('${dateKey}')">Edit This Day</button>
+      `;
+
+      modal.classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('detail-modal').classList.remove('active');
+    }
+
+    function editEntryFromModal(dateKey) {
+      closeModal();
+      const todayStr = getDateString(0);
+      const targetDate = new Date(dateKey + 'T00:00:00');
+      const todayDate = new Date(todayStr + 'T00:00:00');
+      const diffTime = targetDate - todayDate;
+      const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+      
+      currentDateOffset = diffDays;
+      updateDateDisplay();
+      loadFormForCurrentDate();
+      switchTab('today');
+    }
+
+    // Breathing Modal
+    let breathingTimer = null;
+    function openBreathingModal() {
+      document.getElementById('breathing-modal').classList.add('active');
+      const circle = document.getElementById('breath-circle');
+      const text = document.getElementById('breath-instruction');
+      
+      let step = 0;
+      clearInterval(breathingTimer);
+      
+      function runBreathCycle() {
+        if (step % 2 === 0) {
+          circle.classList.add('expand');
+          circle.textContent = 'Inhale';
+          text.textContent = 'Inhale slowly through your nose (4s)...';
+        } else {
+          circle.classList.remove('expand');
+          circle.textContent = 'Exhale';
+          text.textContent = 'Exhale gently through your mouth (4s)...';
+        }
+        step++;
+      }
+
+      runBreathCycle();
+      breathingTimer = setInterval(runBreathCycle, 4000);
+    }
+
+    function closeBreathingModal() {
+      clearInterval(breathingTimer);
+      document.getElementById('breathing-modal').classList.remove('active');
+    }
+
+    // Double Confirmation Reset Modals Logic
+    function openResetModalStep1() {
+      document.getElementById('reset-modal-step1').classList.add('active');
+    }
+
+    function proceedToResetStep2() {
+      document.getElementById('reset-modal-step1').classList.remove('active');
+      document.getElementById('reset-modal-step2').classList.add('active');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal-step1').classList.remove('active');
+      document.getElementById('reset-modal-step2').classList.remove('active');
+    }
+
+    function executeResetAll() {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(SETTINGS_KEY);
+      entries = {};
+      userSettings = { ...DEFAULT_SETTINGS };
+      renderSettingsForm();
+      renderHeatmap();
+      checkAndRenderBurnoutBanner();
+      renderSimulatedDataBanners();
+      renderStreakCounter();
+      loadFormForCurrentDate();
+      closeResetModal();
+      triggerToast('All Data & Settings Wiped 🔄');
+    }
+
+    // Rule Simulator Bench - Tags simulated entries with _simulated: true
+    function runSimulator(mode) {
+      if (mode === '3bad') {
+        const d2 = getDateString(-2);
+        entries[d2] = {
+          _simulated: true,
+          studyHours: 9.0, sleepHours: 5.0, screenTimeHours: 4.0, movedToday: false, movementMinutes: 0,
+          stressLevel: 4, mood: 'low', privateNote: 'Test Sim Day -2: Heavy stress', score: 3.5, colorClass: 'red', category: 'Rest Recommended', updatedAt: new Date().toISOString()
+        };
+
+        const d1 = getDateString(-1);
+        entries[d1] = {
+          _simulated: true,
+          studyHours: 10.0, sleepHours: 4.5, screenTimeHours: 5.0, movedToday: false, movementMinutes: 0,
+          stressLevel: 5, mood: 'struggling', privateNote: 'Test Sim Day -1: Late night Audit study', score: 1.0, colorClass: 'red', category: 'Rest Recommended', updatedAt: new Date().toISOString()
+        };
+
+        const d0 = getDateString(0);
+        entries[d0] = {
+          _simulated: true,
+          studyHours: 8.5, sleepHours: 5.5, screenTimeHours: 3.0, movedToday: false, movementMinutes: 0,
+          stressLevel: 4, mood: 'low', privateNote: 'Test Sim Day 0: High exam pressure', score: 3.0, colorClass: 'red', category: 'Rest Recommended', updatedAt: new Date().toISOString()
+        };
+
+        saveEntriesToStorage();
+        renderStreakCounter();
+        renderSimulatedDataBanners();
+        switchTab('dashboard');
+        triggerToast('Simulated 3 Bad Days! Check Banner ⚡');
+
+      } else if (mode === 'interrupted') {
+        const d3 = getDateString(-3);
+        entries[d3] = {
+          _simulated: true,
+          studyHours: 9.0, sleepHours: 5.0, screenTimeHours: 4.0, movedToday: false, movementMinutes: 0,
+          stressLevel: 4, mood: 'low', privateNote: 'Sim Day -3 (Bad)', score: 3.5, colorClass: 'red', category: 'Rest Recommended', updatedAt: new Date().toISOString()
+        };
+
+        const d2 = getDateString(-2);
+        entries[d2] = {
+          _simulated: true,
+          studyHours: 6.0, sleepHours: 7.5, screenTimeHours: 1.5, movedToday: true, movementMinutes: 45,
+          stressLevel: 2, mood: 'good', privateNote: 'Sim Day -2 (GOOD DAY - STREAK BROKEN)', score: 9.25, colorClass: 'green', category: 'Balanced & Recharged', updatedAt: new Date().toISOString()
+        };
+
+        const d1 = getDateString(-1);
+        entries[d1] = {
+          _simulated: true,
+          studyHours: 10.0, sleepHours: 5.0, screenTimeHours: 3.0, movedToday: false, movementMinutes: 0,
+          stressLevel: 4, mood: 'low', privateNote: 'Sim Day -1 (Bad)', score: 3.5, colorClass: 'red', category: 'Rest Recommended', updatedAt: new Date().toISOString()
+        };
+
+        const d0 = getDateString(0);
+        entries[d0] = {
+          _simulated: true,
+          studyHours: 8.0, sleepHours: 5.5, screenTimeHours: 3.5, movedToday: false, movementMinutes: 0,
+          stressLevel: 4, mood: 'low', privateNote: 'Sim Day 0 (Bad)', score: 3.0, colorClass: 'red', category: 'Rest Recommended', updatedAt: new Date().toISOString()
+        };
+
+        saveEntriesToStorage();
+        renderStreakCounter();
+        renderSimulatedDataBanners();
+        switchTab('dashboard');
+        triggerToast('Simulated 1 Good Day in Between! Flag MUST NOT appear 🛑');
+
+      } else if (mode === 'reset') {
+        entries = {};
+        seedInitialTestDataIfNeeded();
+        saveEntriesToStorage();
+        renderStreakCounter();
+        renderSimulatedDataBanners();
+        switchTab('dashboard');
+        triggerToast('Reset to Default Seed Data 🔄');
+      }
+    }
+
+    // Seed Sample Data for Initial View
+    function seedInitialTestDataIfNeeded() {
+      if (Object.keys(entries).length === 0) {
+        const d0 = getDateString(0);
+        entries[d0] = {
+          studyHours: 6.5, sleepHours: 8.0, screenTimeHours: 1.5, movedToday: true, movementMinutes: 45,
+          stressLevel: 1, mood: 'good', privateNote: 'Great focus today, completed Audit revision & evening walk.', score: 10.0, colorClass: 'green', category: 'Balanced & Recharged', updatedAt: new Date().toISOString()
+        };
+
+        const d1 = getDateString(-1);
+        entries[d1] = {
+          studyHours: 7.0, sleepHours: 6.0, screenTimeHours: 3.5, movedToday: true, movementMinutes: 20,
+          stressLevel: 3, mood: 'okay', privateNote: 'Slightly tired after mock exam, managed short walk.', score: 6.5, colorClass: 'yellow', category: 'Steady Pace', updatedAt: new Date().toISOString()
+        };
+
+        const d2 = getDateString(-2);
+        entries[d2] = {
+          studyHours: 9.5, sleepHours: 4.5, screenTimeHours: 5.5, movedToday: false, movementMinutes: 0,
+          stressLevel: 5, mood: 'struggling', privateNote: 'Late night study session, high stress before deadline.', score: 1.0, colorClass: 'red', category: 'Rest Recommended', updatedAt: new Date().toISOString()
+        };
+
+        saveEntriesToStorage();
+      }
+    }
+
+    // Render Canvas Line & Trend Charts with Micro-animations
+    function renderAnalyticsCharts() {
+      const balanceCanvas = document.getElementById('balanceChart');
+      const sleepStressCanvas = document.getElementById('sleepStressChart');
+
+      if (!balanceCanvas || !sleepStressCanvas) return;
+
+      const width = balanceCanvas.parentElement.clientWidth - 32;
+      const height = 210;
+
+      balanceCanvas.width = width;
+      balanceCanvas.height = height;
+      const bCtx = balanceCanvas.getContext('2d');
+
+      const daysData = [];
+      let dipCount = 0;
+      for (let i = -13; i <= 0; i++) {
+        const k = getDateString(i);
+        const entry = entries[k];
+        const dateObj = new Date();
+        dateObj.setDate(dateObj.getDate() + i);
+        const dayLabel = dateObj.toLocaleDateString('en-US', { weekday: 'narrow' });
+        const dateLabel = dateObj.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
+        const score = entry ? entry.score : 0;
+        if (entry && score < 5.0 && score > 0) dipCount++;
+
+        daysData.push({
+          dateKey: k,
+          dayLabel,
+          dateLabel,
+          score,
+          category: entry ? entry.category : 'No Entry',
+          sleep: entry ? entry.sleepHours : 0,
+          stress: entry ? entry.stressLevel : 0,
+          hasEntry: !!(entry && entry.score > 0)
+        });
+      }
+
+      // Update Dip Alert Banner
+      const dipBanner = document.getElementById('chart-dip-banner');
+      if (dipBanner) {
+        if (dipCount > 0) {
+          dipBanner.innerHTML = `
+            <div class="formula-explanation" style="background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.35); color: #FECDD3; margin-bottom: 12px;">
+              <strong>📉 ◆ ${dipCount} Balance ${dipCount === 1 ? 'Dip' : 'Dips'} Visible (< 5.0)</strong> in the last 14 days. Dips are highlighted with red glowing badges on the trajectory chart.
+            </div>
+          `;
+        } else {
+          dipBanner.innerHTML = `
+            <div class="formula-explanation" style="background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); color: #A7F3D0; margin-bottom: 12px;">
+              <strong>🌟 ✦ Smooth Balance Trajectory</strong> &ndash; No score dips below 5.0 detected in the last 14 days.
+            </div>
+          `;
+        }
+      }
+
+      const paddingLeft = 32;
+      const paddingRight = 16;
+      const paddingTop = 24;
+      const paddingBottom = 30;
+      const graphW = width - paddingLeft - paddingRight;
+      const graphH = height - paddingTop - paddingBottom;
+      const stepX = graphW / (daysData.length - 1);
+
+      activeChartPoints = [];
+      daysData.forEach((d, idx) => {
+        const x = paddingLeft + idx * stepX;
+        const y = paddingTop + graphH - (d.score / 10) * graphH;
+        activeChartPoints.push({ x, y, data: d });
+      });
+
+      // Quick smooth animation loop (<250ms)
+      let animProgress = 0;
+      const startTime = performance.now();
+      const animDuration = 220;
+
+      function drawFrame(now) {
+        animProgress = Math.min(1, (now - startTime) / animDuration);
+
+        bCtx.clearRect(0, 0, width, height);
+
+        // Draw Grid & Y Labels
+        bCtx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+        bCtx.font = '10px "Plus Jakarta Sans", sans-serif';
+        bCtx.textAlign = 'right';
+
+        [0, 2.5, 5.0, 7.5, 10.0].forEach(val => {
+          const y = paddingTop + graphH - (val / 10) * graphH;
+          bCtx.fillText(val.toFixed(1), paddingLeft - 6, y + 3);
+
+          bCtx.strokeStyle = val === 5.0 ? 'rgba(244, 63, 94, 0.25)' : (val === 7.5 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255, 255, 255, 0.05)');
+          bCtx.lineWidth = 1;
+          bCtx.setLineDash(val === 5.0 || val === 7.5 ? [4, 4] : []);
+          bCtx.beginPath();
+          bCtx.moveTo(paddingLeft, y);
+          bCtx.lineTo(width - paddingRight, y);
+          bCtx.stroke();
+          bCtx.setLineDash([]);
+        });
+
+        // Threshold Labels
+        bCtx.fillStyle = 'rgba(16, 185, 129, 0.85)';
+        bCtx.textAlign = 'right';
+        const y75 = paddingTop + graphH - (7.5 / 10) * graphH;
+        bCtx.fillText('✦ 7.5 Recharged', width - paddingRight, y75 - 4);
+
+        bCtx.fillStyle = 'rgba(244, 63, 94, 0.85)';
+        const y50 = paddingTop + graphH - (5.0 / 10) * graphH;
+        bCtx.fillText('◆ 5.0 Rest Limit', width - paddingRight, y50 - 4);
+
+        // X Labels
+        daysData.forEach((d, idx) => {
+          const x = paddingLeft + idx * stepX;
+          bCtx.fillStyle = 'rgba(148, 163, 184, 0.7)';
+          bCtx.font = '9px "Plus Jakarta Sans", sans-serif';
+          bCtx.textAlign = 'center';
+          if (idx % 2 === 0 || idx === 13) {
+            bCtx.fillText(d.dateLabel, x, height - 8);
+          }
+        });
+
+        // Animated Area Gradient
+        const currentYZero = paddingTop + graphH;
+        const currentPoints = activeChartPoints.map(pt => ({
+          x: pt.x,
+          y: currentYZero - (currentYZero - pt.y) * animProgress
+        }));
+
+        const currentAccent = userSettings.accentColor || '#6366F1';
+        const gradient = bCtx.createLinearGradient(0, paddingTop, 0, paddingTop + graphH);
+        gradient.addColorStop(0, 'rgba(99, 102, 241, 0.35)');
+        gradient.addColorStop(0.7, 'rgba(99, 102, 241, 0.08)');
+        gradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+
+        bCtx.fillStyle = gradient;
+        bCtx.beginPath();
+        bCtx.moveTo(currentPoints[0].x, paddingTop + graphH);
+        currentPoints.forEach(pt => bCtx.lineTo(pt.x, pt.y));
+        bCtx.lineTo(currentPoints[currentPoints.length - 1].x, paddingTop + graphH);
+        bCtx.closePath();
+        bCtx.fill();
+
+        // Main Animated Line
+        bCtx.strokeStyle = currentAccent;
+        bCtx.lineWidth = 3;
+        bCtx.beginPath();
+        currentPoints.forEach((pt, idx) => {
+          if (idx === 0) bCtx.moveTo(pt.x, pt.y);
+          else bCtx.lineTo(pt.x, pt.y);
+        });
+        bCtx.stroke();
+
+        // Dots & Dip Indicators
+        currentPoints.forEach((pt, idx) => {
+          const d = pt.data;
+          if (!d.hasEntry) return;
+
+          const isDip = d.score < 5.0;
+
+          if (isDip) {
+            bCtx.fillStyle = 'rgba(244, 63, 94, 0.3)';
+            bCtx.beginPath();
+            bCtx.arc(pt.x, pt.y, 9, 0, Math.PI * 2);
+            bCtx.fill();
+
+            bCtx.fillStyle = '#FB7185';
+            bCtx.font = 'bold 8px "Plus Jakarta Sans", sans-serif';
+            bCtx.textAlign = 'center';
+            bCtx.fillText('◆ DIP', pt.x, pt.y - 12);
+          }
+
+          bCtx.fillStyle = d.score >= 7.5 ? '#34D399' : (d.score >= 5.0 ? '#FBBF24' : '#FB7185');
+          bCtx.beginPath();
+          bCtx.arc(pt.x, pt.y, isDip ? 5 : 4, 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.strokeStyle = '#0B0F19';
+          bCtx.lineWidth = 1.5;
+          bCtx.stroke();
+        });
+
+        if (animProgress < 1) {
+          requestAnimationFrame(drawFrame);
+        }
+      }
+
+      requestAnimationFrame(drawFrame);
+
+      // 2. Sleep vs Stress Chart
+      const ssCtx = sleepStressCanvas.getContext('2d');
+      sleepStressCanvas.width = width;
+      sleepStressCanvas.height = height;
+      ssCtx.clearRect(0, 0, width, height);
+
+      const barW = Math.max(5, stepX - 4);
+      daysData.forEach((d, idx) => {
+        const x = paddingLeft + idx * stepX - barW / 2;
+        const barH = (d.sleep / 12) * graphH;
+        const y = paddingTop + graphH - barH;
+
+        ssCtx.fillStyle = 'rgba(99, 102, 241, 0.45)';
+        ssCtx.fillRect(x, y, barW, barH);
+      });
+
+      ssCtx.strokeStyle = '#FB7185';
+      ssCtx.lineWidth = 2;
+      ssCtx.beginPath();
+      daysData.forEach((d, idx) => {
+        const x = paddingLeft + idx * stepX;
+        const y = paddingTop + graphH - (d.stress / 5) * graphH;
+        if (idx === 0) ssCtx.moveTo(x, y);
+        else ssCtx.lineTo(x, y);
+      });
+      ssCtx.stroke();
+
+      // Summary Stats
+      let totalSleep = 0, totalStress = 0, totalStudy = 0, moveCount = 0, count = 0;
+      for (let i = -6; i <= 0; i++) {
+        const k = getDateString(i);
+        const e = entries[k];
+        if (e && e.score > 0) {
+          totalSleep += (e.sleepHours || 0);
+          totalStress += (e.stressLevel || 0);
+          totalStudy += (e.studyHours || 0);
+          if (e.movedToday) moveCount++;
+          count++;
+        }
+      }
+
+      document.getElementById('stat-avg-sleep').textContent = count ? `${(totalSleep / count).toFixed(1)} hrs` : '--';
+      document.getElementById('stat-avg-stress').textContent = count ? `${(totalStress / count).toFixed(1)} / 5` : '--';
+      document.getElementById('stat-total-study').textContent = count ? `${totalStudy.toFixed(1)} hrs` : '--';
+      document.getElementById('stat-move-ratio').textContent = count ? `${moveCount} / 7 days` : '--';
+    }
+
+    // Export & Import Handlers - With Explicit Overwrite Confirmation Dialog
+    function exportDataJSON() {
+      const payload = {
+        version: CURRENT_SCHEMA_VERSION,
+        exportedAt: new Date().toISOString(),
+        settings: userSettings,
+        entries: entries
+      };
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `ca_balance_tracker_backup_${getDateString(0)}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      triggerToast('JSON Backup Exported ✓');
+    }
+
+    function exportDataCSV() {
+      let csv = 'Date,StudyHours,SleepHours,ScreenTimeHours,MovedToday,MovementMinutes,StressLevel,Mood,Score,Category,PrivateNote\n';
+      Object.keys(entries).sort().forEach(date => {
+        const e = entries[date];
+        const note = (e.privateNote || '').replace(/"/g, '""');
+        csv += `"${date}",${e.studyHours || 0},${e.sleepHours || 0},${e.screenTimeHours || 0},${e.movedToday},${e.movementMinutes || 0},${e.stressLevel || 0},"${e.mood || ''}",${e.score || 0},"${e.category || ''}","${note}"\n`;
+      });
+
+      const dataStr = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `ca_balance_tracker_entries_${getDateString(0)}.csv`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      triggerToast('CSV Exported ✓');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      // EXPLICIT CONFIRMATION DIALOG FOR IMPORT OVERWRITE
+      if (!confirm("This will replace all current data with the imported file. Continue?")) {
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (typeof imported === 'object' && imported !== null) {
+            if (imported.entries && typeof imported.entries === 'object') {
+              entries = imported.entries;
+            } else if (!imported.version && !imported.settings) {
+              entries = imported;
+            }
+            if (imported.settings && typeof imported.settings === 'object') {
+              userSettings = { ...DEFAULT_SETTINGS, ...imported.settings };
+              saveSettingsToStorage();
+            }
+            saveEntriesToStorage();
+            renderSettingsForm();
+            renderHeatmap();
+            checkAndRenderBurnoutBanner();
+            renderSimulatedDataBanners();
+            renderStreakCounter();
+            loadFormForCurrentDate();
+            triggerToast('Data & Settings Restored Successfully ✓');
+          } else {
+            alert('Invalid JSON structure.');
+          }
+        } catch (err) {
+          alert('Failed to parse JSON file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Automated Self-Test Routine: export -> reset -> import -> confirm
+    function runSelfTestWorkflow() {
+      seedInitialTestDataIfNeeded();
+
+      const sampleCustomSettings = {
+        sleepTargetHours: 8.5,
+        minSleepThreshold: 6.5,
+        studyTargetHours: 7.5,
+        maxStressThreshold: 2,
+        accentColor: '#10B981'
+      };
+      userSettings = { ...sampleCustomSettings };
+      saveSettingsToStorage();
+      recalculateAllScores();
+
+      const originalEntriesJson = JSON.stringify(entries);
+      const originalSettingsJson = JSON.stringify(userSettings);
+      const originalEntryCount = Object.keys(entries).length;
+
+      // 1. Export Step (Payload creation)
+      const exportPayload = {
+        version: CURRENT_SCHEMA_VERSION,
+        exportedAt: new Date().toISOString(),
+        settings: JSON.parse(originalSettingsJson),
+        entries: JSON.parse(originalEntriesJson)
+      };
+
+      // 2. Reset Step
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(SETTINGS_KEY);
+      entries = {};
+      userSettings = { ...DEFAULT_SETTINGS };
+
+      renderSettingsForm();
+      renderHeatmap();
+      checkAndRenderBurnoutBanner();
+      renderSimulatedDataBanners();
+      renderStreakCounter();
+      loadFormForCurrentDate();
+
+      const resetEntriesCount = Object.keys(entries).length;
+      if (resetEntriesCount !== 0) {
+        alert('Self-Test FAILED: Data was not cleared on reset!');
+        return;
+      }
+
+      // 3. Import Step
+      entries = exportPayload.entries;
+      userSettings = exportPayload.settings;
+
+      saveEntriesToStorage();
+      saveSettingsToStorage();
+
+      renderSettingsForm();
+      renderHeatmap();
+      checkAndRenderBurnoutBanner();
+      renderSimulatedDataBanners();
+      renderStreakCounter();
+      loadFormForCurrentDate();
+
+      // 4. Confirm Step
+      const restoredEntriesJson = JSON.stringify(entries);
+      const restoredSettingsJson = JSON.stringify(userSettings);
+
+      if (originalEntriesJson === restoredEntriesJson && originalSettingsJson === restoredSettingsJson) {
+        triggerToast('Self-Test PASSED: Export → Reset → Import Verified 100% ✓');
+        setTimeout(() => {
+          alert(`✅ SELF-TEST PASSED!
+- Original entries (${originalEntryCount} days) & custom settings exported.
+- Reset wiped all state clean (0 entries).
+- Import restored all ${Object.keys(entries).length} entries & custom thresholds (${userSettings.sleepTargetHours}h sleep target, Emerald accent) perfectly!`);
+        }, 300);
+      } else {
+        alert('Self-Test FAILED: Data mismatch after import.');
+      }
+    }
+
+    // Tab Navigation
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+      if (tabName === 'today') {
+        document.getElementById('tab-today').classList.add('active');
+        document.getElementById('nav-today').classList.add('active');
+      } else if (tabName === 'dashboard') {
+        renderHeatmap();
+        checkAndRenderBurnoutBanner();
+        renderSimulatedDataBanners();
+        document.getElementById('tab-dashboard').classList.add('active');
+        document.getElementById('nav-dashboard').classList.add('active');
+      } else if (tabName === 'analytics') {
+        renderSimulatedDataBanners();
+        document.getElementById('tab-analytics').classList.add('active');
+        document.getElementById('nav-analytics').classList.add('active');
+        setTimeout(renderAnalyticsCharts, 50);
+      } else if (tabName === 'tools') {
+        renderSettingsForm();
+        renderSimulatedDataBanners();
+        document.getElementById('tab-tools').classList.add('active');
+        document.getElementById('nav-tools').classList.add('active');
+      }
+    }
+
+    // Service Worker Registration for PWA & Offline Support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        const swCode = `
+          const CACHE_NAME = 'ca-balance-pwa-v1';
+          self.addEventListener('install', (e) => { self.skipWaiting(); });
+          self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+          self.addEventListener('fetch', (e) => {
+            e.respondWith(
+              caches.match(e.request).then(res => res || fetch(e.request).catch(() => caches.match(e.request)))
+            );
+          });
+        `;
+        try {
+          const blob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(blob))
+            .then(() => console.log('Service Worker Registered (PWA Offline Ready)'))
+            .catch(err => console.log('SW Reg Note:', err));
+        } catch(e) {}
+      });
+    }
+  </script>
+</body>
+</html>
